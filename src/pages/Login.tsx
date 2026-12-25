@@ -124,7 +124,7 @@ export default function Login() {
           )}
 
           {mode === 'signup' && (
-            <label className="field">ชื่อผู้ใช้ (ชื่อที่ใช้ในร้าน)
+            <label className="field">ชื่อผู้ใช้ (ชื่อที่ใช้ในระบบ)
               <input className="input" autoComplete="nickname" placeholder="เช่น มิ้นท์" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />
             </label>
           )}
