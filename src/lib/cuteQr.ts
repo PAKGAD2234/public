@@ -13,11 +13,11 @@ export type QrFrame = 'none' | 'heart'
 export interface QrTheme { id: string; label: string; dark: string; accent: string; frame: string }
 
 export const QR_PATTERNS: { id: QrPattern; label: string }[] = [
-  { id: 'heart', label: '💗 หัวใจ' },
-  { id: 'flower', label: '🌸 ดอกไม้' },
-  { id: 'star', label: '⭐ ดาว' },
-  { id: 'dot', label: '⚪ จุดกลม' },
-  { id: 'square', label: '⬛ คลาสสิก' },
+  { id: 'heart', label: 'หัวใจ' },
+  { id: 'flower', label: 'ดอกไม้' },
+  { id: 'star', label: 'ดาว' },
+  { id: 'dot', label: 'จุดกลม' },
+  { id: 'square', label: 'คลาสสิก' },
 ]
 
 // dark colours keep enough contrast on white for phone cameras
@@ -51,7 +51,7 @@ function flowerPath(x: number, y: number, s: number) {
 }
 
 function starPath(x: number, y: number, s: number) {
-  const cx = x + s / 2, cy = y + s * .53, R = s * .56, r = R * .5
+  const cx = x + s / 2, cy = y + s * .54, R = s * .62, r = R * .56
   let d = ''
   for (let i = 0; i < 10; i++) {
     const a = -Math.PI / 2 + (i * Math.PI) / 5, rad = i % 2 ? r : R

@@ -644,3 +644,25 @@ details.faq p { color: var(--muted); margin: 10px 0 0; }
   .letter-title { font-size: 1.35em; }
   .letter-msg { font-size: .9em; }
 }
+
+/* hero call-to-action */
+.hero-actions { gap: 14px; align-items: center; }
+.hero-cta { position: relative; overflow: hidden; display: inline-flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; border-radius: 999px; color: #fff; white-space: nowrap;
+  background: linear-gradient(120deg, #f07c94 0%, #ff9fb4 55%, #ffb88c 100%); box-shadow: 0 14px 28px rgba(224, 96, 123, .35), inset 0 -3px 0 rgba(0, 0, 0, .08), inset 0 2px 0 rgba(255, 255, 255, .35);
+  transition: transform .2s, box-shadow .2s; }
+.hero-cta-go svg { animation: cta-nudge 1.4s ease-in-out infinite; }
+@keyframes cta-nudge { 50% { transform: translateX(3px); } }
+.hero-cta:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 18px 34px rgba(224, 96, 123, .42), inset 0 -3px 0 rgba(0, 0, 0, .08), inset 0 2px 0 rgba(255, 255, 255, .35); color: #fff; }
+.hero-cta::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, .45) 50%, transparent 70%); transform: translateX(-120%); animation: cta-shine 3.2s ease-in-out infinite; pointer-events: none; }
+@keyframes cta-shine { 0%, 55% { transform: translateX(-120%); } 85%, 100% { transform: translateX(120%); } }
+.hero-cta-ic { width: 46px; height: 46px; border-radius: 50%; background: #fff; display: grid; place-items: center; flex: none; box-shadow: 0 4px 10px rgba(224, 96, 123, .25); }
+.hero-cta-txt { display: grid; line-height: 1.15; font-family: var(--font-head); font-size: 1.2rem; font-weight: 700; text-align: left; padding-right: 4px; text-shadow: 0 1px 2px rgba(180, 60, 90, .25); }
+.hero-cta-txt small { font-family: var(--font-body, inherit); font-size: .72rem; opacity: .92; font-weight: 500; }
+.hero-cta-go { width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .25); display: grid; place-items: center; flex: none; margin-left: 6px; }
+.hero-how { color: var(--pink-600); font-weight: 600; text-decoration: underline; text-decoration-style: wavy; text-decoration-color: #f6b5c3; text-underline-offset: 6px; padding: 8px 6px; }
+@media (prefers-reduced-motion: reduce) { .hero-cta::after { animation: none; } }
+@media (max-width: 560px) {
+  .hero-card .row.hero-actions { flex-direction: column; flex-wrap: nowrap; gap: 6px; }
+  .hero-cta { width: 100%; max-width: 320px; }
+  .hero-cta-go { margin-left: auto; }
+}

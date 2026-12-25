@@ -48,9 +48,13 @@ export default function Home() {
               <span className="pill" style={{ marginBottom: 12 }}><LIcon name="wings" size={22} trigger="loop" delay={2000} />ของขวัญดิจิทัลแสนน่ารัก</span>
               <h1>ส่งความรู้สึกดี ๆ<span>ถึงคนพิเศษของคุณ</span></h1>
               <p className="lead">การ์ดออนไลน์ที่เปิดแล้วยิ้มได้ ใส่รูป ข้อความ เพลง แล้วส่งเป็นลิงก์หรือ QR ได้ทันที เริ่มต้นเพียง <b>{minPrice} บาท</b></p>
-              <div className="row">
-                <Link to="/templates" className="btn lg"><LIcon name="gift" size={28} trigger="loop" delay={1800} colors="primary:#ffffff,secondary:#ffd0dc" />เลือกการ์ดเลย</Link>
-                <a href="#how" className="btn btn-ghost lg">ดูวิธีใช้</a>
+              <div className="row hero-actions">
+                <Link to="/templates" className="hero-cta">
+                  <span className="hero-cta-ic"><LIcon name="gift" size={30} trigger="loop" delay={1800} colors="primary:#e0607b,secondary:#ffc6d3" /></span>
+                  <span className="hero-cta-txt">เลือกการ์ดเลย<small>เริ่มต้น {minPrice} บาท</small></span>
+                  <span className="hero-cta-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg></span>
+                </Link>
+                <a href="#how" className="hero-how">ดูวิธีใช้</a>
               </div>
               <div className="trust">
                 <div><LIcon name="clock" size={36} /><span><b>ได้ทันที</b>หลังร้านตรวจสลิป</span></div>

@@ -46,4 +46,8 @@ export async function uploadTemplateAsset(folder: string, file: File): Promise<s
 }
 
 export const baht = (n: number) => `${n.toLocaleString('th-TH')} บาท`
-export const giftUrl = (token: string) => `${window.location.origin}/g/${token}`
+/** Public site address. QR codes made while testing on localhost / LAN must still open on a phone. */
+export const SITE_URL = ((import.meta.env.VITE_SITE_URL as string | undefined) || 'https://thuengthoe-eight.vercel.app').replace(/\/+$/, '')
+const isLocalHost = (h: string) => h === 'localhost' || h.endsWith('.local') || /^(127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|\[?::1)/.test(h)
+export const siteOrigin = () => (isLocalHost(window.location.hostname) ? SITE_URL : window.location.origin)
+export const giftUrl = (token: string) => `${siteOrigin()}/g/${token}`
