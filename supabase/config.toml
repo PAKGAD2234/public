@@ -1,0 +1,7 @@
+project_id = "ucbdthylncwpweeiapxa"
+
+[functions.gift]
+verify_jwt = false
+
+[functions.telegram]
+verify_jwt = false

@@ -1,0 +1,6 @@
+.env.local
+.env*.local
+docs
+supabase
+dist
+node_modules
