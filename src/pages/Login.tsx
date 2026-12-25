@@ -11,7 +11,7 @@ const REMEMBER = 'thuengthoe.login'
 function friendlyError(msg: string): string {
   const m = msg.toLowerCase()
   if (m.includes('invalid login')) return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง ถ้าเคยเข้าด้วยลิงก์ในอีเมลมาก่อน กด "ลืมรหัสผ่าน?" เพื่อตั้งรหัสผ่านครั้งแรก'
-  if (m.includes('already registered') || m.includes('already exists')) return 'อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบแทนนะ'
+  if (m.includes('already registered') || m.includes('already exists')) return 'อีเมลนี้มีบัญชีอยู่แล้ว ถ้ายังไม่เคยตั้งรหัสผ่าน กด "ลืมรหัสผ่าน?" เพื่อตั้งรหัสใหม่ได้เลย'
   if (m.includes('not confirmed')) return 'บัญชีนี้ยังไม่ได้ยืนยันอีเมล (ร้านกำลังปรับระบบ ลองใหม่อีกครั้งภายหลัง)'
   if (m.includes('password') && (m.includes('6') || m.includes('short') || m.includes('weak'))) return 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัว'
   if (m.includes('rate') || m.includes('seconds')) return 'ลองถี่ไปนิด รอสักครู่แล้วลองใหม่นะ'
@@ -62,7 +62,10 @@ export default function Login() {
         email: em, password,
         options: { data: { full_name: name.trim() || em.split('@')[0] }, emailRedirectTo: `${siteOrigin()}${next}` },
       })
-      if (error) setErr(friendlyError(error.message))
+      if (error) {
+        setErr(friendlyError(error.message))
+        if (/already (registered|exists)/i.test(error.message)) setMode('signin')
+      }
       // an email that already has an account comes back with no identities (and its password is NOT changed)
       else if (data.user && (data.user.identities?.length ?? 0) === 0) {
         setMode('signin')
