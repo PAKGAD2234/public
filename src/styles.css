@@ -636,3 +636,11 @@ details.faq p { color: var(--muted); margin: 10px 0 0; }
   .m-buybar > span { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; max-width: 96px; }
   .m-buybar > span small { flex-basis: 100%; }
 }
+/* small phone frame (mobile detail/editor): keep the letter compact, photos 2+1 like desktop */
+@container (max-width: 340px) {
+  .letter { padding: 22px 14px; border-radius: 20px; }
+  .letter-photos { gap: 6px; margin: 12px 0 4px; }
+  .letter-photos img { width: 23cqw; height: 23cqw; border-width: 4px; border-bottom-width: 12px; }
+  .letter-title { font-size: 1.35em; }
+  .letter-msg { font-size: .9em; }
+}
