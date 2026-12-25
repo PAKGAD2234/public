@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react'
+import { useCallback, useState, type CSSProperties } from 'react'
+import { watchVisible } from '../lib/inView'
 
 /**
  * Animated icons from Lordicon (free "wired flat" set, loaded by lordicon.js in index.html).
@@ -34,6 +35,8 @@ export type IconName = keyof typeof IC
 export const PASTEL = 'primary:#e9849c,secondary:#ffc6d3,tertiary:#ffd9a8,quaternary:#a8e0c8,quinary:#c7b5ff,senary:#fff0b3'
 export const ON_DARK = 'primary:#ffffff,secondary:#ffc2d1,tertiary:#ffe0bd,quaternary:#c8f0de,quinary:#ddd2ff,senary:#fff0b3'
 
+const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 const KEY_RE = /^[a-z]{8}$/
 
 interface Props {
@@ -51,10 +54,15 @@ interface Props {
 
 export function LIcon({ name, size = 28, trigger = 'hover', target, colors = PASTEL, delay, className, style }: Props) {
   const key = (IC as Record<string, string>)[name] ?? name
+  // looping icons only loop while on screen, and never for people who ask for less motion
+  const loops = trigger === 'loop' && !REDUCED
+  const [visible, setVisible] = useState(false)
+  const ref = useCallback((el: HTMLElement | null) => (el && loops ? watchVisible(el, setVisible) : undefined), [loops])
   return (
     <lord-icon
       src={`https://cdn.lordicon.com/${key}.json`}
-      trigger={trigger}
+      ref={ref}
+      trigger={trigger === 'loop' && !(loops && visible) ? 'hover' : trigger}
       target={target}
       colors={colors}
       delay={delay}

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { fetchSetting } from '../lib/data'
+import { ContactButtons, hasContact, type Shop } from './Contact'
 import { LIcon } from './Icon'
 
 export function Brand({ height }: { height?: number }) {
@@ -14,14 +15,14 @@ export function Brand({ height }: { height?: number }) {
 
 export function SiteLayout() {
   const { user, isAdmin } = useAuth()
-  const [shop, setShop] = useState<Record<string, string> | null>(null)
+  const [shop, setShop] = useState<Shop | null>(null)
   const { pathname } = useLocation()
   useEffect(() => { fetchSetting('shop').then(setShop) }, [])
   useEffect(() => { window.scrollTo({ top: 0 }) }, [pathname])
 
   return (
     <>
-      <div className="topbar">ของขวัญดิจิทัลเริ่มต้น 29 บาท · ส่งได้ทันทีหลังชำระเงิน ♡</div>
+      <div className="topbar">ของขวัญดิจิทัลเริ่มต้น 29 บาท · ได้ลิงก์ทันทีหลังร้านตรวจสลิป ♡</div>
       <header className="header">
         <div className="container">
           <Brand />
@@ -56,14 +57,8 @@ export function SiteLayout() {
             <Link to="/terms">เงื่อนไขการใช้งาน</Link>
           </div>
           <div>
-            <h4>ติดตามเรา</h4>
-            <div className="socials">
-              {shop?.line && <a href={shop.line} target="_blank" rel="noreferrer" aria-label="LINE"><LIcon name="line" size={30} /></a>}
-              {shop?.facebook && <a href={shop.facebook} target="_blank" rel="noreferrer" aria-label="Facebook"><LIcon name="facebook" size={30} /></a>}
-              {shop?.tiktok && <a href={shop.tiktok} target="_blank" rel="noreferrer" aria-label="TikTok"><LIcon name="tiktok" size={30} /></a>}
-              {shop?.email && <a href={`mailto:${shop.email}`} aria-label="อีเมล"><LIcon name="email" size={30} /></a>}
-              {!shop?.line && !shop?.facebook && !shop?.tiktok && !shop?.email && <span className="small">เร็ว ๆ นี้ ♡</span>}
-            </div>
+            <h4>ติดต่อร้าน</h4>
+            {hasContact(shop) ? <ContactButtons shop={shop} /> : <span className="small">เร็ว ๆ นี้ ♡</span>}
           </div>
         </div>
         <div className="copy">© ถึงเธอ · Made for You · Animated icons by <a href="https://lordicon.com/" target="_blank" rel="noreferrer">Lordicon.com</a></div>

@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Carousel from '../components/Carousel'
 import TemplateCard from '../components/TemplateCard'
+import { ContactButtons, hasContact, type Shop } from '../components/Contact'
 import { CatIcon, LIcon, type IconName } from '../components/Icon'
 import { fetchCategories, fetchPlans, fetchSetting, fetchTemplates } from '../lib/data'
+import { pauseOffscreen } from '../lib/inView'
 import type { Category, Plan, Template } from '../lib/types'
 
 const FAQ = [
   ['ผู้รับต้องสมัครสมาชิกไหม?', 'ไม่ต้องเลย แค่สแกน QR หรือกดลิงก์ก็เปิดของขวัญได้ทันที'],
-  ['จ่ายเงินยังไง?', 'สแกน QR พร้อมเพย์ผ่านแอปธนาคารได้ทุกธนาคาร แล้วแนบสลิป ร้านตรวจแล้วระบบจะปลดล็อกลิงก์ให้ทันที'],
+  ['จ่ายเงินยังไง?', 'สแกน QR พร้อมเพย์ผ่านแอปธนาคารได้ทุกธนาคาร แล้วแนบสลิป ร้านตรวจสลิปเสร็จเมื่อไหร่ ลิงก์จะปลดล็อกให้ทันที'],
   ['แก้ไขหลังจ่ายเงินได้ไหม?', 'ก่อนจ่ายเงินแก้ได้ไม่จำกัด และกดดูตัวอย่างได้ตลอด หลังชำระเงินผลงานจะถูกล็อกเพื่อให้ลิงก์ที่ส่งไปแล้วไม่เปลี่ยน'],
   ['ลิงก์อยู่ได้นานแค่ไหน?', 'ตามแพ็กเกจที่เลือก ปกติ 1 ปีนับจากวันที่ชำระเงิน'],
   ['รูปของฉันปลอดภัยไหม?', 'รูปเก็บแบบส่วนตัว คนที่มีลิงก์ของขวัญเท่านั้นที่เห็นได้ และลิงก์เป็นรหัสสุ่มที่เดายาก'],
@@ -28,7 +30,7 @@ export default function Home() {
   const [templates, setTemplates] = useState<Template[]>([])
   const [plans, setPlans] = useState<Plan[]>([])
   const [cats, setCats] = useState<Category[]>([])
-  const [shop, setShop] = useState<Record<string, string> | null>(null)
+  const [shop, setShop] = useState<Shop | null>(null)
 
   useEffect(() => {
     fetchTemplates().then(setTemplates).catch(() => {})
@@ -43,21 +45,21 @@ export default function Home() {
     <>
       <section className="hero">
         <div className="container">
-          <div className="hero-card">
+          <div className="hero-card" ref={pauseOffscreen}>
             <div>
               <span className="pill" style={{ marginBottom: 12 }}><LIcon name="wings" size={22} trigger="loop" delay={2000} />ของขวัญดิจิทัลแสนน่ารัก</span>
               <h1>ส่งความรู้สึกดี ๆ<span>ถึงคนพิเศษของคุณ</span></h1>
-              <p className="lead">การ์ดออนไลน์ที่เปิดแล้วยิ้มได้ ใส่รูป ข้อความ เพลง แล้วส่งเป็นลิงก์หรือ QR ได้ทันที เริ่มต้นเพียง <b>{minPrice} บาท</b></p>
+              <p className="lead">การ์ดออนไลน์ที่เปิดแล้วยิ้มได้ ใส่รูป ข้อความ เพลง แล้วส่งเป็นลิงก์หรือ QR ได้เลย เริ่มต้นเพียง <b>{minPrice} บาท</b></p>
               <div className="row hero-actions">
                 <Link to="/templates" className="hero-cta">
-                  <span className="hero-cta-ic"><LIcon name="gift" size={30} trigger="loop" delay={1800} colors="primary:#e0607b,secondary:#ffc6d3" /></span>
+                  <span className="hero-cta-ic"><LIcon name="gift" size={30} trigger="loop" delay={1800} colors="primary:#c23a5a,secondary:#ffc6d3" /></span>
                   <span className="hero-cta-txt">เลือกการ์ดเลย<small>เริ่มต้น {minPrice} บาท</small></span>
                   <span className="hero-cta-go" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h13M13 6l6 6-6 6" /></svg></span>
                 </Link>
                 <a href="#how" className="hero-how">ดูวิธีใช้</a>
               </div>
               <div className="trust">
-                <div><LIcon name="clock" size={36} /><span><b>ได้ทันที</b>หลังร้านตรวจสลิป</span></div>
+                <div><LIcon name="clock" size={36} /><span><b>ได้ลิงก์ทันที</b>หลังร้านตรวจสลิป</span></div>
                 <div><LIcon name="shield" size={36} /><span><b>รูปปลอดภัย</b>เห็นเฉพาะคนมีลิงก์</span></div>
                 <div><LIcon name="smile" size={36} /><span><b>ผู้รับไม่ต้องสมัคร</b>สแกนแล้วเปิดเลย</span></div>
               </div>
@@ -93,7 +95,7 @@ export default function Home() {
       <section className="section" style={{ paddingTop: 0 }}>
         <div className="container promos">
           <div className="promo p1"><div><h3>เริ่มต้น {minPrice} บาท</h3><p>จ่ายครั้งเดียว ไม่มีรายเดือน</p><Link to="/templates" className="btn sm">เลือกการ์ด</Link></div><LIcon name="piggy" size={92} trigger="loop" delay={2500} /></div>
-          <div className="promo p2"><div><h3>ดูข้างในก่อนซื้อ</h3><p>กดดูตัวอย่างได้ทุกการ์ด</p><Link to="/templates" className="btn sm" style={{ background: '#e6a51f', boxShadow: 'none' }}>ดูตัวอย่าง</Link></div><LIcon name="eye" size={92} trigger="loop" delay={2500} /></div>
+          <div className="promo p2"><div><h3>ดูข้างในก่อนซื้อ</h3><p>กดดูตัวอย่างได้ทุกการ์ด</p><Link to="/templates" className="btn sm" style={{ background: 'var(--butter-600)', boxShadow: 'none' }}>ดูตัวอย่าง</Link></div><LIcon name="eye" size={92} trigger="loop" delay={2500} /></div>
           <div className="promo p3"><div><h3>ส่งเป็น QR น่ารัก</h3><p>ลายหัวใจ ดอกไม้ ดาว เลือกได้</p><a href="#how" className="btn sm" style={{ background: 'var(--mint-600)', boxShadow: 'none' }}>วิธีใช้</a></div><LIcon name="qr" size={92} trigger="loop" delay={2500} /></div>
         </div>
       </section>
@@ -107,9 +109,11 @@ export default function Home() {
             ))}
           </div>
           <div className="service-row">
-            <div><LIcon name="clock" size={36} /><span><b>ส่งได้ทันที</b>ลิงก์พร้อมหลังอนุมัติ</span></div>
+            <div><LIcon name="clock" size={36} /><span><b>ได้ลิงก์ทันที</b>หลังร้านตรวจสลิป</span></div>
             <div><LIcon name="lockDollar" size={36} /><span><b>จ่ายปลอดภัย</b>พร้อมเพย์ทุกธนาคาร</span></div>
-            <div><LIcon name="lifebuoy" size={36} /><span><b>มีคนช่วย</b>ทักร้านได้ตลอด</span></div>
+            {hasContact(shop)
+              ? <div><LIcon name="lifebuoy" size={36} /><span><b>มีคนช่วย</b><a href="#contact">ทักร้านได้เลย</a></span></div>
+              : <div><LIcon name="eye" size={36} /><span><b>ดูก่อนซื้อได้</b>เปิดดูข้างในทุกการ์ด</span></div>}
             <div><LIcon name="ribbon" size={36} /><span><b>อยู่ได้ 1 ปี</b>เปิดดูซ้ำได้เรื่อย ๆ</span></div>
           </div>
         </div>
@@ -119,15 +123,11 @@ export default function Home() {
         <div className="container stack" style={{ maxWidth: 760 }}>
           <h2 className="section-title"><LIcon name="lifebuoy" size={38} />คำถามที่พบบ่อย</h2>
           {FAQ.map(([q, a]) => <details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}
-          {shop && (shop.line || shop.facebook || shop.tiktok || shop.email) && (
-            <div className="card center stack" style={{ justifyItems: 'center' }}>
+          {shop?.review_time && <details className="faq"><summary>ร้านตรวจสลิปนานไหม?</summary><p>ปกติใช้เวลา{shop.review_time} ตรวจเสร็จแล้วลิงก์กับ QR จะขึ้นในหน้าชำระเงินและหน้า "ผลงานของฉัน" เอง</p></details>}
+          {hasContact(shop) && (
+            <div className="card center stack" id="contact" style={{ justifyItems: 'center' }}>
               <h3>มีคำถาม ทักร้านได้เลย</h3>
-              <div className="row" style={{ justifyContent: 'center' }}>
-                {shop.line && <a className="btn btn-soft sm" href={shop.line} target="_blank" rel="noreferrer"><LIcon name="line" size={22} target="a" />LINE</a>}
-                {shop.facebook && <a className="btn btn-soft sm" href={shop.facebook} target="_blank" rel="noreferrer"><LIcon name="facebook" size={22} target="a" />Facebook</a>}
-                {shop.tiktok && <a className="btn btn-soft sm" href={shop.tiktok} target="_blank" rel="noreferrer"><LIcon name="tiktok" size={22} target="a" />TikTok</a>}
-                {shop.email && <a className="btn btn-soft sm" href={`mailto:${shop.email}`}><LIcon name="email" size={22} target="a" />อีเมล</a>}
-              </div>
+              <ContactButtons shop={shop} />
             </div>
           )}
         </div>

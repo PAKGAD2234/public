@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import QRCode from 'qrcode'
+import { ContactButtons, type Shop } from '../components/Contact'
 import Effects from '../components/Effects'
 import GiftShare from '../components/GiftShare'
 import { Loading } from '../components/Layout'
@@ -88,6 +89,7 @@ export default function Checkout() {
   const [project, setProject] = useState<Project | null>(null)
   const [link, setLink] = useState<GiftLink | null>(null)
   const [pay, setPay] = useState<PaymentSetting | null>(null)
+  const [shop, setShop] = useState<Shop | null>(null)
   const [celebrate, setCelebrate] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [ref, setRef] = useState('')
@@ -108,7 +110,7 @@ export default function Checkout() {
     }
   }, [projectId])
 
-  useEffect(() => { load(); fetchSetting<PaymentSetting>('payment').then(setPay) }, [load])
+  useEffect(() => { load(); fetchSetting<PaymentSetting>('payment').then(setPay); fetchSetting<Shop>('shop').then(setShop) }, [load])
 
   // while the owner checks the slip: look every 5 s, pop up the gift as soon as it is approved
   useEffect(() => {
@@ -215,7 +217,7 @@ export default function Checkout() {
                 <input className="input" value={ref} maxLength={40} onChange={(e) => setRef(e.target.value)} placeholder="ดูได้ในสลิป" />
               </label>
               <button className="btn lg co-submit" disabled={!file || busy} onClick={submit}>{busy ? 'กำลังส่ง…' : 'ส่งสลิปยืนยันการชำระเงิน'}</button>
-              <p className="small muted center" style={{ margin: 0 }}>ร้านตรวจแล้วกดอนุมัติ ของขวัญจะเด้งขึ้นมาที่หน้านี้เอง</p>
+              <p className="small muted center" style={{ margin: 0 }}>ร้านตรวจสลิปเสร็จแล้ว ลิงก์ของขวัญจะขึ้นที่หน้านี้เอง{shop?.review_time && ` ปกติใช้เวลา${shop.review_time}`}</p>
             </div>
           </>
         )}
@@ -226,7 +228,9 @@ export default function Checkout() {
             <b>ได้รับสลิปแล้ว ร้านกำลังตรวจสอบ</b>
             <span className="paid-wait">รอสักครู่นะ ของขวัญจะเด้งขึ้นมาเองเมื่ออนุมัติ<span>.</span><span>.</span><span>.</span></span>
             <span className="small muted">ปิดหน้านี้ได้เลย แล้วกลับมาดูที่ "ผลงานของฉัน" ได้ตลอด</span>
+            {shop?.review_time && <span className="small">ปกติใช้เวลา{shop.review_time}</span>}
             <Link to="/account" className="btn btn-ghost sm">ไปที่ผลงานของฉัน</Link>
+            <ContactButtons shop={shop} />
           </div>
         )}
         {err && <div className="error">{err}</div>}

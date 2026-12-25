@@ -158,7 +158,7 @@ function ShopSettings() {
   return (
     <div className="card stack" style={{ maxWidth: 620 }}>
       <h3><LIcon name="signboard" size={30} />ข้อมูลร้าน & ช่องทางติดต่อ</h3>
-      {([['name', 'ชื่อร้าน (ไทย)'], ['name_en', 'ชื่อร้าน (อังกฤษ)'], ['tagline', 'Tagline'], ['line', 'ลิงก์ LINE OA'], ['facebook', 'ลิงก์ Facebook'], ['tiktok', 'ลิงก์ TikTok'], ['email', 'อีเมลติดต่อ']] as const).map(([k, l]) => (
+      {([['name', 'ชื่อร้าน (ไทย)'], ['name_en', 'ชื่อร้าน (อังกฤษ)'], ['tagline', 'Tagline'], ['line', 'LINE ร้าน (ลิงก์ หรือ ID เช่น @thuengthoe)'], ['facebook', 'ลิงก์ Facebook'], ['tiktok', 'ลิงก์ TikTok'], ['email', 'อีเมลติดต่อ'], ['review_time', 'เวลาตรวจสลิปโดยประมาณ (เช่น ไม่เกิน 30 นาที) เว้นว่างได้']] as const).map(([k, l]) => (
         <label key={k} className="field">{l}<input className="input" value={v[k] ?? ''} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>
       ))}
       <div className="row"><button className="btn sm" onClick={save}>บันทึก</button>{msg && <span className="small muted">{msg}</span>}</div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
+import { pauseOffscreen } from '../lib/inView'
 import type { GiftContent, Template } from '../lib/types'
 import { CatIcon, LIcon } from './Icon'
 import { EnvelopeArt, envStyle } from './Envelopes'
@@ -10,7 +11,7 @@ export function MiniCover({ t }: { t: Template }) {
   if (t.layout === 'envelope' && envId) {
     const e = envStyle(envId)
     return (
-      <div className="mini-cover" style={{ background: e.id === 'classic' ? cfg?.theme?.bg : e.bg, '--gift-env': cfg?.theme?.envelope, '--gift-seal': cfg?.theme?.seal } as CSSProperties}>
+      <div className="mini-cover" ref={pauseOffscreen} style={{ background: e.id === 'classic' ? cfg?.theme?.bg : e.bg, '--gift-env': cfg?.theme?.envelope, '--gift-seal': cfg?.theme?.seal } as CSSProperties}>
         <div className="mini-envx"><EnvelopeArt id={envId} /></div>
       </div>
     )
@@ -21,7 +22,7 @@ export function MiniCover({ t }: { t: Template }) {
     '--seal': cfg?.theme?.seal,
   } as CSSProperties
   return (
-    <div className="mini-cover" style={style}>
+    <div className="mini-cover" ref={pauseOffscreen} style={style}>
       {t.layout === 'story' ? <div className="mini-pol"><CatIcon icon={t.category?.icon} size={48} /></div> : <div className="mini-env" />}
     </div>
   )

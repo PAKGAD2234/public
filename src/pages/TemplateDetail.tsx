@@ -165,7 +165,7 @@ export default function TemplateDetail() {
 
       {zoom && (
         <div className="lightbox" onClick={() => setZoom(null)}>
-          <button className="icon-btn" onClick={() => setZoom(null)} aria-label="ปิด"><span style={{ fontSize: 18, color: 'var(--pink-600)' }}>✕</span></button>
+          <button className="icon-btn" onClick={() => setZoom(null)} aria-label="ปิด"><span style={{ fontSize: 18, color: 'var(--pink-700)' }}>✕</span></button>
           <div className="stack" style={{ justifyItems: 'center' }} onClick={(e) => e.stopPropagation()}>
             <div className="mock-frame"><div>{zoom.node(true)}</div></div>
             <span className="pill">{zoom.label}</span>

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as R
 import Effects from './Effects'
 import { LIcon, ON_DARK } from './Icon'
 import { EnvelopeArt, envStyle } from './Envelopes'
+import { pauseOffscreen } from '../lib/inView'
 import { fromLabel, type GiftContent, type Layout, type TemplateConfig } from '../lib/types'
 
 interface Props {
@@ -34,7 +35,7 @@ export default function GiftRenderer({ layout, config, content, variant = 'full'
   } as CSSProperties
 
   return (
-    <div className={`gift gift-${variant}`} style={style}>
+    <div className={`gift gift-${variant}`} style={style} ref={pauseOffscreen}>
       {layout === 'story'
         ? <StoryLayout c={merged} autoOpen={autoOpen} startAt={startAt} />
         : <EnvelopeLayout c={merged} autoOpen={autoOpen} startAt={startAt} />}
