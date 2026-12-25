@@ -10,7 +10,7 @@ const REMEMBER = 'thuengthoe.login'
 
 function friendlyError(msg: string): string {
   const m = msg.toLowerCase()
-  if (m.includes('invalid login')) return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง'
+  if (m.includes('invalid login')) return 'อีเมลหรือรหัสผ่านไม่ถูกต้อง ถ้าเคยเข้าด้วยลิงก์ในอีเมลมาก่อน กด "ลืมรหัสผ่าน?" เพื่อตั้งรหัสผ่านครั้งแรก'
   if (m.includes('already registered') || m.includes('already exists')) return 'อีเมลนี้มีบัญชีแล้ว ลองเข้าสู่ระบบแทนนะ'
   if (m.includes('not confirmed')) return 'บัญชีนี้ยังไม่ได้ยืนยันอีเมล (ร้านกำลังปรับระบบ ลองใหม่อีกครั้งภายหลัง)'
   if (m.includes('password') && (m.includes('6') || m.includes('short') || m.includes('weak'))) return 'รหัสผ่านต้องยาวอย่างน้อย 6 ตัว'
@@ -63,6 +63,11 @@ export default function Login() {
         options: { data: { full_name: name.trim() || em.split('@')[0] }, emailRedirectTo: `${siteOrigin()}${next}` },
       })
       if (error) setErr(friendlyError(error.message))
+      // an email that already has an account comes back with no identities (and its password is NOT changed)
+      else if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        setMode('signin')
+        setErr('อีเมลนี้มีบัญชีอยู่แล้ว ถ้ายังไม่เคยตั้งรหัสผ่าน กด "ลืมรหัสผ่าน?" เพื่อตั้งรหัสใหม่ได้เลย')
+      }
       // signUp returns no session when the project still requires email confirmation
       else if (!data.session) setInfo('สมัครเรียบร้อย! เปิดอีเมลแล้วกดยืนยันก่อนเข้าสู่ระบบนะ')
     } else {
