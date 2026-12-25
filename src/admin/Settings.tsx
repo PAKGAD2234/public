@@ -50,6 +50,10 @@ function PaymentSettings() {
               : normalizePromptPayId(v.promptpay_id) ? `ถูกต้อง · ลูกค้าจะเห็น ${maskPromptPayId(v.promptpay_id)}` : 'ต้องเป็นเบอร์ 10 หลัก หรือเลขบัตร 13 หลัก'}</span>
           </label>
           <label className="field">ชื่อบัญชีที่แสดงใต้ QR (ให้ตรงกับชื่อในแอปธนาคาร)<input className="input" value={v.account_display ?? ''} onChange={(e) => setV({ ...v, account_display: e.target.value })} /></label>
+          <div className="row" style={{ gap: 10 }}>
+            <label className="field" style={{ flex: 1, minWidth: 160 }}>ธนาคาร (โอนผ่านเลขบัญชี)<input className="input" placeholder="เช่น ธนาคารกสิกรไทย" value={v.bank_name ?? ''} onChange={(e) => setV({ ...v, bank_name: e.target.value })} /></label>
+            <label className="field" style={{ flex: 1, minWidth: 160 }}>เลขบัญชี<input className="input" inputMode="numeric" placeholder="เช่น 123-4-56789-0" value={v.bank_account ?? ''} onChange={(e) => setV({ ...v, bank_account: e.target.value })} /></label>
+          </div>
           <label className="field">ข้อความแนะนำ<textarea className="input" style={{ minHeight: 70 }} value={v.note ?? ''} onChange={(e) => setV({ ...v, note: e.target.value })} /></label>
           <button className="btn sm" onClick={() => save()}>บันทึก</button>
           {msg && <span className="small muted">{msg}</span>}

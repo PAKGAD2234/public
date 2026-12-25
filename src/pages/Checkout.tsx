@@ -12,7 +12,19 @@ import { baht, compressImage } from '../lib/media'
 import { maskPromptPayId, normalizePromptPayId, promptPayPayload } from '../lib/promptpay'
 import { ORDER_STATUS, type GiftLink, type Order, type Project } from '../lib/types'
 
-interface PaymentSetting { promptpay_id?: string; qr_image_url?: string; account_display?: string; note?: string }
+interface PaymentSetting { promptpay_id?: string; qr_image_url?: string; account_display?: string; note?: string; bank_name?: string; bank_account?: string }
+
+function CopyBtn({ text, label = 'คัดลอก' }: { text: string; label?: string }) {
+  const [ok, setOk] = useState(false)
+  return (
+    <button type="button" className={`copy-btn${ok ? ' ok' : ''}`} onClick={async () => {
+      try { await navigator.clipboard.writeText(text) } catch { /* old browsers: user can still long-press */ }
+      setOk(true); setTimeout(() => setOk(false), 1600)
+    }}>
+      <LIcon name={ok ? 'check' : 'link'} size={18} target="button" />{ok ? 'คัดลอกแล้ว' : label}
+    </button>
+  )
+}
 
 /** PromptPay QR with the exact amount (falls back to the uploaded K SHOP image). */
 function PaymentQr({ pay, amount }: { pay: PaymentSetting | null; amount: number }) {
@@ -21,27 +33,50 @@ function PaymentQr({ pay, amount }: { pay: PaymentSetting | null; amount: number
   const [img, setImg] = useState('')
   useEffect(() => {
     if (!payload) return
-    QRCode.toDataURL(payload, { width: 560, margin: 2, errorCorrectionLevel: 'M' }).then(setImg)
+    QRCode.toDataURL(payload, { width: 640, margin: 2, errorCorrectionLevel: 'M' }).then(setImg)
   }, [payload])
+  const src = ppId ? img : pay?.qr_image_url
 
   return (
-    <div className="qr-box">
-      <span className="pill"><LIcon name="qr" size={22} />Payment QR — สแกนจ่ายด้วยแอปธนาคารใดก็ได้</span>
-      {ppId ? (
-        <>
-          <div className="pp-head">PromptPay · พร้อมเพย์</div>
-          {img && <img src={img} alt={`QR พร้อมเพย์ ยอด ${amount} บาท`} />}
-          <b style={{ fontSize: '1.15rem' }}>ยอด {baht(amount)}</b>
-          <span className="small muted">ยอดเงินใส่ไว้ใน QR แล้ว ไม่ต้องพิมพ์เอง</span>
-        </>
-      ) : pay?.qr_image_url ? (
-        <>
-          <img src={pay.qr_image_url} alt="QR ชำระเงิน" />
-          <span className="small muted">โอนยอด <b>{baht(amount)}</b> ให้ตรงเพื่อให้ตรวจสอบเร็วขึ้น</span>
-        </>
-      ) : <p className="muted small center">ร้านยังไม่ได้ตั้งค่า QR ชำระเงิน</p>}
-      {pay?.account_display && <b>ชื่อบัญชี: {pay.account_display}</b>}
-      {ppId && <span className="small muted">พร้อมเพย์ {maskPromptPayId(ppId)}</span>}
+    <div className="pay-card">
+      <div className="pay-card-head">
+        <span className="pp-logo">PromptPay</span>
+        <span>สแกนจ่ายได้ทุกธนาคาร</span>
+      </div>
+      <div className="pay-card-body">
+        {src ? <img className="pay-qr" src={src} alt={`QR ชำระเงิน ยอด ${amount} บาท`} /> : <p className="muted small center">ร้านยังไม่ได้ตั้งค่า QR ชำระเงิน</p>}
+        <div className="pay-amount"><small>ยอดชำระ</small><b>{baht(amount)}</b></div>
+        {ppId && <span className="small muted">ยอดเงินใส่ไว้ใน QR แล้ว ไม่ต้องพิมพ์เอง</span>}
+        {(pay?.account_display || ppId) && (
+          <div className="pay-to">
+            {pay?.account_display && <b>{pay.account_display}</b>}
+            {ppId && <span className="small muted">พร้อมเพย์ {maskPromptPayId(ppId)}</span>}
+          </div>
+        )}
+        {src && <a className="btn btn-ghost sm" href={src} download="thuengthoe-payment-qr.png">บันทึกรูป QR ไว้สแกนในแอป</a>}
+      </div>
+    </div>
+  )
+}
+
+function BankCard({ pay, amount }: { pay: PaymentSetting; amount: number }) {
+  if (!pay.bank_account) return null
+  const digits = pay.bank_account.replace(/\D/g, '')
+  const kbank = /กสิกร|kbank|kasikorn/i.test(pay.bank_name ?? '')
+  return (
+    <div className="bank-card">
+      <div className="bank-top">
+        <span className={`bank-logo${kbank ? ' kbank' : ''}`}>{kbank ? 'K' : 'B'}</span>
+        <div className="bank-name"><b>{pay.bank_name || 'โอนผ่านบัญชีธนาคาร'}</b>{pay.account_display && <span className="small muted">{pay.account_display}</span>}</div>
+      </div>
+      <div className="bank-row">
+        <div><small>เลขบัญชี</small><b className="bank-no">{pay.bank_account}</b></div>
+        <CopyBtn text={digits} />
+      </div>
+      <div className="bank-row">
+        <div><small>ยอดโอน</small><b>{baht(amount)}</b></div>
+        <CopyBtn text={String(amount)} />
+      </div>
     </div>
   )
 }
@@ -58,6 +93,8 @@ export default function Checkout() {
   const [ref, setRef] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
+  const slipUrl = useMemo(() => (file ? URL.createObjectURL(file) : ''), [file])
+  useEffect(() => () => { if (slipUrl) URL.revokeObjectURL(slipUrl) }, [slipUrl])
 
   const load = useCallback(async () => {
     if (!projectId) return
@@ -134,49 +171,65 @@ export default function Checkout() {
   }
 
   const awaitingSlip = order && (order.status === 'pending' || order.status === 'rejected')
+  const step = order?.status === 'awaiting_review' ? 3 : file ? 2 : 1
 
   return (
-    <section className="section">
-      <div className="container stack" style={{ maxWidth: 560 }}>
+    <section className="section checkout">
+      <div className="container stack" style={{ maxWidth: 560, gap: 14 }}>
         <div className="row between">
           <Link to={`/edit/${project.id}`} className="btn btn-ghost sm"><LIcon name="left" size={20} target="a" />กลับไปแก้ไข</Link>
-          {order && <span className="pill amber">{ORDER_STATUS[order.status]}</span>}
+          {order && <span className={`badge ${order.status === 'rejected' ? 'red' : order.status === 'awaiting_review' ? 'amber' : 'gray'}`}>{ORDER_STATUS[order.status]}</span>}
         </div>
-        <div className="card stack">
-          <h2 className="h-icon"><LIcon name="coins" size={36} />ชำระเงิน</h2>
-          <div className="row between"><span className="muted">ผลงาน</span><b>{project.title || 'ของขวัญของฉัน'}</b></div>
-          {order && <div className="row between"><span className="muted">ยอดที่ต้องชำระ</span><span className="price" style={{ fontSize: '1.2rem' }}>{baht(order.amount_thb)}</span></div>}
 
-          {awaitingSlip && (
-            <>
-              {order.status === 'rejected' && <div className="error">สลิปยังไม่ผ่านการตรวจสอบ{order.note ? `: ${order.note}` : ''} กรุณาแนบใหม่อีกครั้ง</div>}
+        <div className="card co-summary">
+          <h2 className="h-icon"><LIcon name="coins" size={34} />ชำระเงิน</h2>
+          <div className="co-line"><span className="muted">ผลงาน</span><b>{project.title || 'ของขวัญของฉัน'}</b></div>
+          {order && <div className="co-line"><span className="muted">ยอดที่ต้องชำระ</span><span className="co-total">{baht(order.amount_thb)}</span></div>}
+          <ol className="co-steps">
+            {['สแกน / โอนเงิน', 'แนบสลิป', 'รับของขวัญ'].map((label, i) => (
+              <li key={label} className={step > i + 1 ? 'done' : step === i + 1 ? 'on' : ''}><span>{i + 1}</span>{label}</li>
+            ))}
+          </ol>
+        </div>
+
+        {awaitingSlip && (
+          <>
+            {order.status === 'rejected' && <div className="error">สลิปยังไม่ผ่านการตรวจสอบ{order.note ? `: ${order.note}` : ''} กรุณาแนบใหม่อีกครั้ง</div>}
+            <div className="card co-pay">
+              <h3 className="co-h"><span>1</span>สแกน QR หรือโอนเข้าบัญชี</h3>
               <PaymentQr pay={pay} amount={order.amount_thb} />
-              <ol className="small muted pay-steps">
-                <li>สแกน QR ด้านบนด้วยแอปธนาคาร แล้วกดยืนยันการโอน</li>
-                <li>บันทึกหรือแคปหน้าจอสลิป แล้วแนบด้านล่าง</li>
-                <li>ร้านตรวจแล้วกดอนุมัติ ของขวัญจะเด้งขึ้นมาที่หน้านี้เอง</li>
-              </ol>
-              {pay?.note && <p className="small muted">{pay.note}</p>}
-              <label className="field">แนบสลิปการโอน
-                <input className="input" type="file" accept="image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              {pay?.bank_account && <div className="co-or"><span>หรือโอนผ่านเลขบัญชี</span></div>}
+              {pay && <BankCard pay={pay} amount={order.amount_thb} />}
+              {pay?.note && <p className="small muted" style={{ margin: 0 }}>{pay.note}</p>}
+            </div>
+
+            <div className="card co-pay">
+              <h3 className="co-h"><span>2</span>แนบสลิปการโอน</h3>
+              <label className={`slip-drop${file ? ' has' : ''}`}>
+                {slipUrl ? <img src={slipUrl} alt="สลิปที่เลือก" /> : <LIcon name="image" size={48} />}
+                <b>{file ? 'เปลี่ยนรูปสลิป' : 'แตะเพื่อเลือกรูปสลิป'}</b>
+                <span className="small muted">{file ? file.name : 'บันทึกหรือแคปหน้าจอสลิปจากแอปธนาคาร'}</span>
+                <input type="file" accept="image/*" hidden onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               </label>
               <label className="field">เลขที่รายการ (ถ้ามี)
                 <input className="input" value={ref} maxLength={40} onChange={(e) => setRef(e.target.value)} placeholder="ดูได้ในสลิป" />
               </label>
-              <button className="btn" disabled={!file || busy} onClick={submit}>{busy ? 'กำลังส่ง…' : 'ส่งสลิปยืนยันการชำระเงิน'}</button>
-            </>
-          )}
-
-          {order?.status === 'awaiting_review' && (
-            <div className="notice center stack" style={{ gap: 6 }}>
-              <div><LIcon name="clock" size={56} trigger="loop" /></div>
-              <b>ได้รับสลิปแล้ว ร้านกำลังตรวจสอบ</b>
-              <span className="paid-wait">รอสักครู่นะ ของขวัญจะเด้งขึ้นมาเองเมื่ออนุมัติ<span>.</span><span>.</span><span>.</span></span>
-              <span className="small muted">ปิดหน้านี้ได้ แล้วกลับมาดูที่ "ผลงานของฉัน" ได้ตลอด</span>
+              <button className="btn lg co-submit" disabled={!file || busy} onClick={submit}>{busy ? 'กำลังส่ง…' : 'ส่งสลิปยืนยันการชำระเงิน'}</button>
+              <p className="small muted center" style={{ margin: 0 }}>ร้านตรวจแล้วกดอนุมัติ ของขวัญจะเด้งขึ้นมาที่หน้านี้เอง</p>
             </div>
-          )}
-          {err && <div className="error">{err}</div>}
-        </div>
+          </>
+        )}
+
+        {order?.status === 'awaiting_review' && (
+          <div className="card co-wait">
+            <LIcon name="clock" size={64} trigger="loop" />
+            <b>ได้รับสลิปแล้ว ร้านกำลังตรวจสอบ</b>
+            <span className="paid-wait">รอสักครู่นะ ของขวัญจะเด้งขึ้นมาเองเมื่ออนุมัติ<span>.</span><span>.</span><span>.</span></span>
+            <span className="small muted">ปิดหน้านี้ได้เลย แล้วกลับมาดูที่ "ผลงานของฉัน" ได้ตลอด</span>
+            <Link to="/account" className="btn btn-ghost sm">ไปที่ผลงานของฉัน</Link>
+          </div>
+        )}
+        {err && <div className="error">{err}</div>}
       </div>
     </section>
   )
