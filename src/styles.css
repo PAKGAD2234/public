@@ -789,3 +789,21 @@ details.faq p { color: var(--muted); margin: 10px 0 0; }
   .qr-box .qr-preview img.qr-cute { width: min(230px, 70vw); }
   .qr-side { gap: 12px; }
 }
+
+/* login */
+.login-card { display: grid; gap: 16px; padding: 26px 24px; }
+.login-logo { height: 96px; width: auto; margin: 0 auto 4px; display: block; }
+.login-card h2 { margin: 0; }
+.login-card .center p { margin: 4px 0 0; }
+.login-seg { display: flex; justify-self: stretch; }
+.login-seg button { flex: 1; justify-content: center; }
+.phone-input { display: flex; align-items: stretch; }
+.phone-input span { display: grid; place-items: center; padding: 0 12px; background: #f8eef1; border: 1.5px solid var(--line); border-right: 0; border-radius: 14px 0 0 14px; color: var(--muted); font-size: .9rem; }
+.phone-input .input { border-radius: 0 14px 14px 0; flex: 1; min-width: 0; }
+.login-go { width: 100%; justify-content: center; }
+.otp-input { text-align: center; font-size: 1.8rem; letter-spacing: .5em; padding-left: .5em; font-family: var(--font-head); }
+.link-btn { border: 0; background: none; color: var(--pink-600); cursor: pointer; font: inherit; padding: 4px 0; }
+.link-btn:disabled { color: var(--muted); cursor: default; }
+.pw-input { position: relative; display: flex; }
+.pw-input .input { flex: 1; padding-right: 64px; }
+.pw-input .link-btn { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: .82rem; }
