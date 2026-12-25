@@ -38,32 +38,51 @@ export default function GiftShare({ token, name = 'gift' }: { token: string; nam
 
   return (
     <div className="qr-box">
-      <span className="pill green"><LIcon name="gift" size={22} />Gift QR — ให้ผู้รับสแกน</span>
-      <img className="qr-cute" src={svgDataUrl(svg)} alt="QR เปิดของขวัญ" />
-
-      <div className="qr-options">
-        <div className="qr-chips">
-          {QR_PATTERNS.map((p) => (
-            <button key={p.id} type="button" className={`qr-chip ${pref.pattern === p.id ? 'on' : ''}`} onClick={() => set({ pattern: p.id })}>{p.label}</button>
-          ))}
-        </div>
-        <div className="qr-chips">
-          {QR_THEMES.map((t) => (
-            <button key={t.id} type="button" title={t.label} aria-label={`สี${t.label}`}
-              className={`qr-swatch ${pref.theme === t.id ? 'on' : ''}`} style={{ background: t.dark }} onClick={() => set({ theme: t.id })} />
-          ))}
-          <label className="check small" style={{ marginLeft: 8 }}>
-            <input type="checkbox" checked={pref.frame === 'heart'} onChange={(e) => set({ frame: e.target.checked ? 'heart' : 'none' })} /> กรอบหัวใจ
-          </label>
-        </div>
+      <div className="qr-grid">
+      <div className="qr-preview">
+        <img className="qr-cute" src={svgDataUrl(svg)} alt="QR เปิดของขวัญ" />
+        <span className="qr-hint"><LIcon name="gift" size={20} />ให้ผู้รับสแกนเพื่อเปิดของขวัญ</span>
       </div>
 
-      <code className="small" style={{ wordBreak: 'break-all', textAlign: 'center' }}>{url}</code>
-      <div className="row" style={{ justifyContent: 'center' }}>
-        <button className="btn sm" onClick={copy}><LIcon name={copied ? 'check' : 'link'} size={20} target="button" colors="primary:#ffffff,secondary:#ffd0dc" />{copied ? 'คัดลอกแล้ว' : 'คัดลอกลิงก์'}</button>
-        {png && <a className="btn btn-ghost sm" href={png} download={`thuengthoe-${name}.png`}>ดาวน์โหลด QR</a>}
-        <a className="btn btn-soft sm" target="_blank" rel="noreferrer" href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}`}>แชร์ผ่าน LINE</a>
-        <a className="btn btn-ghost sm" href={url} target="_blank" rel="noreferrer">เปิดดู</a>
+      <div className="qr-side">
+        <div className="qr-linkbox">
+          <span className="qr-label">ลิงก์ของขวัญ</span>
+          <div className="qr-link">
+            <input readOnly value={url} onFocus={(e) => e.currentTarget.select()} aria-label="ลิงก์ของขวัญ" />
+            <button type="button" className="btn sm" onClick={copy}>
+              <LIcon name={copied ? 'check' : 'link'} size={20} target="button" colors="primary:#ffffff,secondary:#ffd0dc" />{copied ? 'คัดลอกแล้ว' : 'คัดลอก'}
+            </button>
+          </div>
+        </div>
+
+        <div className="qr-opt">
+          <span className="qr-label">ลาย QR</span>
+          <div className="qr-chips">
+            {QR_PATTERNS.map((p) => (
+              <button key={p.id} type="button" className={`qr-chip ${pref.pattern === p.id ? 'on' : ''}`} onClick={() => set({ pattern: p.id })}>{p.label}</button>
+            ))}
+          </div>
+        </div>
+        <div className="qr-opt">
+          <span className="qr-label">สี</span>
+          <div className="qr-chips">
+            {QR_THEMES.map((t) => (
+              <button key={t.id} type="button" title={t.label} aria-label={`สี${t.label}`}
+                className={`qr-swatch ${pref.theme === t.id ? 'on' : ''}`} style={{ background: t.dark }} onClick={() => set({ theme: t.id })} />
+            ))}
+            <label className="qr-toggle">
+              <input type="checkbox" checked={pref.frame === 'heart'} onChange={(e) => set({ frame: e.target.checked ? 'heart' : 'none' })} />
+              <span />กรอบหัวใจ
+            </label>
+          </div>
+        </div>
+
+        <div className="qr-actions">
+          {png && <a className="btn btn-ghost sm" href={png} download={`thuengthoe-${name}.png`}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" /></svg>ดาวน์โหลด QR</a>}
+          <a className="btn btn-line sm" target="_blank" rel="noreferrer" href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(url)}`}>แชร์ผ่าน LINE</a>
+          <a className="btn btn-soft sm" href={url} target="_blank" rel="noreferrer"><LIcon name="eye" size={20} target="a" />เปิดดู</a>
+        </div>
+      </div>
       </div>
     </div>
   )

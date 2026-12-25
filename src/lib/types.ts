@@ -174,5 +174,5 @@ export const ORDER_STATUS: Record<Order['status'], string> = {
 export const PROJECT_STATUS: Record<Project['status'], string> = {
   draft: 'ฉบับร่าง',
   pending_payment: 'รอตรวจสอบการชำระเงิน',
-  paid: 'พร้อมส่ง 💌',
+  paid: 'พร้อมส่ง',
 }
