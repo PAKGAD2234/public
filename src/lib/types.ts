@@ -1,4 +1,6 @@
-export type Layout = 'envelope' | 'story'
+export type Layout = 'envelope' | 'story' | 'game' | 'paper'
+export type GameId = 'runaway' | 'quiz' | 'match' | 'scratch'
+export type PaperId = 'receipt' | 'wanted'
 export type EffectName = 'hearts' | 'stars' | 'confetti' | 'none'
 
 export interface Plan {
@@ -32,6 +34,11 @@ export type PhotoLayout = 'classic' | 'row' | 'column' | 'grid' | 'circle' | 'pi
 export interface GiftImage { path?: string; url?: string | null; x?: number; y?: number; z?: number }
 export interface GiftPage { text: string; image?: number | null }
 
+export type PlayRow = Record<string, string>
+export type PlayValue = string | string[] | PlayRow[]
+/** texts of the one game / paper this template uses; fields and limits are in src/games/play.ts */
+export type PlayContent = Record<string, PlayValue>
+
 export interface GiftContent {
   to?: string
   title?: string
@@ -51,6 +58,7 @@ export interface GiftContent {
   pages?: GiftPage[]
   music?: { id: string; title?: string; artist?: string; file_url?: string } | null
   secret_code?: string
+  play?: PlayContent
 }
 
 export interface TemplateConfig {
@@ -60,6 +68,9 @@ export interface TemplateConfig {
   effects?: EffectName[]
   /** envelope designs the customer may pick; empty/missing = all */
   envelopes?: string[]
+  /** layout 'game' / 'paper': which one */
+  game?: GameId
+  paper?: PaperId
   defaults?: GiftContent
   editable?: string[]
 }
@@ -158,6 +169,7 @@ export const FIELD_LABELS: Record<string, string> = {
   pages: 'หลายหน้า',
   music: 'เพลงประกอบ',
   secret_code: 'รหัสลับก่อนเปิด',
+  play: 'ข้อความในเกม / กระดาษ',
 }
 
 export const EFFECT_LABELS: Record<EffectName, string> = {

@@ -5,6 +5,7 @@ import GiftRenderer from '../components/GiftRenderer'
 import TemplateCard, { sampleContent } from '../components/TemplateCard'
 import { CatIcon, LIcon, type IconName } from '../components/Icon'
 import { Loading } from '../components/Layout'
+import { PLAY, playId } from '../games/play'
 import { fetchTemplate, fetchTemplates } from '../lib/data'
 import type { Template } from '../lib/types'
 
@@ -58,7 +59,14 @@ export default function TemplateDetail() {
     <GiftRenderer key={`${startAt}-${big}`} layout={t.layout} config={cfg} content={content} variant="compact" startAt={startAt} />
   )
   // still mock-ups of each screen, drawn by the same renderer the recipient sees
-  const auto: Shot[] = t.layout === 'story'
+  const play = playId(t.layout, cfg)
+  const auto: Shot[] = play
+    ? [
+        { key: 'start', label: 'ก่อนเริ่ม', node: render(0) },
+        { key: 'play', label: PLAY[play].label, node: render(1) },
+        { key: 'letter', label: 'จดหมายข้างใน', node: render(2) },
+      ]
+    : t.layout === 'story'
     ? [
         { key: 'cover', label: 'หน้าปก', node: render(-1) },
         { key: 'p0', label: 'หน้าเรื่องราว', node: render(0) },
@@ -107,7 +115,7 @@ export default function TemplateDetail() {
             <div>
               <div className="row" style={{ gap: 8 }}>
                 {t.category && <span className="pill"><CatIcon icon={t.category.icon} size={22} />{t.category.name_th}</span>}
-                <span className="pill lav">{t.layout === 'story' ? 'เรื่องราวหลายหน้า' : 'ซองจดหมาย'}</span>
+                <span className="pill lav">{play ? PLAY[play].label : t.layout === 'story' ? 'เรื่องราวหลายหน้า' : 'ซองจดหมาย'}</span>
               </div>
               <h1>{t.name}</h1>
               <p className="muted" style={{ margin: 0 }}>{t.description}</p>

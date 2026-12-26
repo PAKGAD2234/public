@@ -23,7 +23,7 @@ Recipients open the gift with no login. Price starts at 29 THB, so the core audi
 - Deploy target: Vercel (vercel.json has SPA rewrites)
 
 ## Architecture rules
-1. Templates are DATA, not pages. A template = `layout` (code, e.g. envelope | story) + `config` JSON
+1. Templates are DATA, not pages. A template = `layout` (code: envelope | story | game | paper) + `config` JSON
    (theme, colors, fonts, effects, defaults, editable fields). One central <GiftRenderer/> draws everything.
    Adding a template must never require new routes or new components — only a new layout does.
 2. Template versioning: every config change creates a new row in template_versions via RPC
@@ -59,6 +59,48 @@ security advisor and fix new warnings.
 - Motifs: hearts, envelopes, stars, heart-rocket, polaroids. Micro-interactions on every button.
 - Mobile-first: recipients open on phones. Preview videos are vertical 9:16, muted autoplay in the gallery.
 - The site should feel like "a place to make a gift", not a form.
+
+## เกมและกระดาษตลก
+Layout "game" = play first, then the letter (config.game = runaway | quiz | match | scratch).
+Layout "paper" = funny paper, then the letter (config.paper = receipt | wanted).
+
+Where things are:
+- src/games/play.ts      names, form fields, text limits, `ready` flag. Editor and admin build their forms from it
+- src/games/registry.ts  PlayProps + one React.lazy import per game (separate download)
+- src/games/GameGate.tsx start > play > letter; losses, music, focus, error fallback
+- src/components/GiftParts.tsx  <Letter/> and useMusic, shared by envelope, games and papers
+- src/lib/storyImage.ts + src/components/StorySheet.tsx  the "เซฟลงสตอรี่" picture (1080x1920)
+
+- src/games/presets.ts   ชุดสำเร็จรูป: game texts + matching letter title/message, picked in the editor and admin form
+- src/games/Runaway.tsx  the "ไม่" button that runs away (done). It cannot be lost, so play.ts marks it `safe` (no punch holes)
+- src/games/receiptArt.ts + Receipt.tsx  the shop receipt (done). One canvas drawing serves both the screen and the story picture;
+  its two printer fonts load only for gifts that use it
+
+- src/games/ink.ts       canvas helpers for the drawn papers: fonts, square photo, repeatable random numbers
+- Quiz.tsx + quizData.ts (exam sheet, question bank, checks before saving), Match.tsx (photo cards; photos marked data-fly
+  travel into the letter), Scratch.tsx (three foils, keep one coupon), Wanted.tsx + posterArt.ts (poster on a wooden wall)
+- src/games/PlayExtras.tsx  the two bigger forms: quiz questions, photos on cards
+- playProblem() in play.ts   says in words why a gift cannot be saved yet; Editor and admin both ask it
+
+To add a game: write src/games/<Name>.tsx taking PlayProps, point its line in registry.ts at it,
+complete its fields in play.ts, then set ready: true. Unready games can be saved as drafts but not published.
+
+กติกากลาง:
+1. Gifts already sent and the envelope / story layouts must look exactly the same as before.
+2. Must work in the phone frame (compact), full screen (full) and as a still picture (startAt 0 start, 1 playing, 2 letter).
+   When `still` is true: no timers, no input.
+3. Size everything from the card: use the `frame` prop or container units (cqw). Never window, vw or vh.
+4. No overflow on a 360px wide screen. Buttons at least 44px high.
+5. Respect prefers-reduced-motion (`reduced` prop) and make everything playable by keyboard.
+6. No new dependencies; ask first. Load game code with React.lazy only.
+7. Limit the length of every text in play.ts and store values in project content.play. Re-check with cleanPlay().
+8. The recipient can always reach the letter: after 3 losses show "ยอมให้ผ่านเพราะสงสาร"; if the game breaks, offer the letter.
+   Call onWin / onLose, never build another letter or photo area.
+9. Music starts on the recipient's first tap, never earlier.
+10. Story picture: made on the recipient's device, small "ถึงเธอ" in the bottom corner, never the gift link or secret code,
+    customer photos only when the recipient ticks the box.
+11. Look: ตั๋วงานวัด — ticket yellow #ffd34e, ink blue #20347d, board green #1d6b57, paper white #fffdf5. Not the shop's pastel pink.
+12. Publish a game template only after its code is live on the site; older code shows it as a plain envelope.
 
 ## Coding standards
 - TypeScript strict, `import type` for types (verbatimModuleSyntax).

@@ -23,7 +23,7 @@ export function MiniCover({ t }: { t: Template }) {
   } as CSSProperties
   return (
     <div className="mini-cover" ref={pauseOffscreen} style={style}>
-      {t.layout === 'story' ? <div className="mini-pol"><CatIcon icon={t.category?.icon} size={48} /></div> : <div className="mini-env" />}
+      {t.layout === 'story' ? <div className="mini-pol"><CatIcon icon={t.category?.icon} size={48} /></div> : t.layout === 'envelope' ? <div className="mini-env" /> : <div className="mini-ticket" />}
     </div>
   )
 }

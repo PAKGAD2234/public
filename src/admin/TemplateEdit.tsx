@@ -8,7 +8,10 @@ import { uploadTemplateAsset } from '../lib/media'
 import { CatIcon, LIcon } from '../components/Icon'
 import { SAMPLE_PHOTOS } from '../components/TemplateCard'
 import { EnvelopePicker } from '../components/Envelopes'
-import { EFFECT_LABELS, FIELD_LABELS, FROM_LABELS, NO_FROM_LABEL, type Category, type EffectName, type Layout, type Plan, type TemplateConfig } from '../lib/types'
+import PlayFields from '../games/PlayFields'
+import { applyPreset } from '../games/presets'
+import { GAME_IDS, PAPER_IDS, PLAY, cleanPlay, playId, playProblem } from '../games/play'
+import { EFFECT_LABELS, FIELD_LABELS, FROM_LABELS, NO_FROM_LABEL, type Category, type EffectName, type GameId, type Layout, type PaperId, type Plan, type TemplateConfig } from '../lib/types'
 
 const ALL_FIELDS = Object.keys(FIELD_LABELS)
 const ALL_FONTS = ['Mali', 'Itim', 'Prompt']
@@ -64,6 +67,21 @@ export default function TemplateEdit() {
 
   const m = (k: keyof Meta, v: string | number | string[]) => setMeta({ ...meta, [k]: v })
   const d = config.defaults ?? {}
+  const play = playId(meta.layout, config)
+  // envelope / pages mean nothing in a game, and game texts mean nothing in an envelope
+  const fields = ALL_FIELDS.filter((f) => (play ? f !== 'envelope' && f !== 'pages' : f !== 'play'))
+  function setLayout(layout: Layout) {
+    setMeta({ ...meta!, layout })
+    if (layout !== 'game' && layout !== 'paper') return
+    setConfig({
+      ...config,
+      ...(layout === 'game' ? { game: config.game ?? 'runaway' } : { paper: config.paper ?? 'receipt' }),
+      // an untouched starter template takes the game's own background and button text
+      theme: config.theme?.bg === BLANK.theme?.bg ? { ...config.theme, bg: '#1d6b57' } : config.theme,
+      defaults: { ...d, button: d.button === BLANK.defaults?.button ? '' : d.button },
+      editable: [...new Set([...(config.editable ?? []), 'play'])],
+    })
+  }
   const setD = (k: string, v: unknown) => setConfig({ ...config, defaults: { ...d, [k]: v } })
   const toggleIn = <T,>(list: T[] | undefined, v: T) => (list ?? []).includes(v) ? (list ?? []).filter((x) => x !== v) : [...(list ?? []), v]
 
@@ -95,6 +113,11 @@ export default function TemplateEdit() {
   }
 
   async function save(publish?: boolean) {
+    const goesLive = publish ?? meta!.status === 'published'
+    if (play && goesLive && !PLAY[play].ready) return setMsg({ type: 'error', text: `"${PLAY[play].label}" ยังทำไม่เสร็จ บันทึกเป็นร่างได้ แต่ยังเผยแพร่ไม่ได้` })
+    const problem = play && playProblem(play, d.play)
+    if (problem) return setMsg({ type: 'error', text: `ยังบันทึกไม่ได้: ${problem}` })
+    const config_ = play ? { ...config, defaults: { ...d, play: cleanPlay(play, d.play) } } : config
     if (!meta!.name.trim()) return setMsg({ type: 'error', text: 'กรุณาใส่ชื่อเทมเพลต' })
     setBusy('กำลังบันทึก…'); setMsg(null)
     try {
@@ -111,16 +134,19 @@ export default function TemplateEdit() {
         if (error) throw error
       }
       // a new version only when the configuration changed, so customers' saved gifts never shift
-      if (isNew || JSON.stringify(config) !== original) {
-        const { error } = await supabase.rpc('admin_publish_version', { p_template_id: tid, p_config: config })
+      if (isNew || JSON.stringify(config_) !== original) {
+        const { error } = await supabase.rpc('admin_publish_version', { p_template_id: tid, p_config: config_ })
         if (error) throw error
-        setOriginal(JSON.stringify(config))
+        setConfig(config_); setOriginal(JSON.stringify(config_))
       }
       if (isNew && row.status === 'published') await supabase.from('templates').update({ status: 'published' }).eq('id', tid!)
       setMeta({ ...meta!, slug, status: row.status as Meta['status'] })
       setMsg({ type: 'success', text: row.status === 'published' ? 'บันทึกและเผยแพร่แล้ว — แสดงบนหน้าร้านทันที ♡' : 'บันทึกฉบับร่างแล้ว' })
       if (isNew) nav(`/admin/templates/${tid}`, { replace: true })
-    } catch (e) { setMsg({ type: 'error', text: errMsg(e) }) }
+    } catch (e) {
+      const text = errMsg(e)
+      setMsg({ type: 'error', text: text.includes('templates_layout_check') ? 'ฐานข้อมูลยังไม่รู้จักรูปแบบนี้ ต้องรัน migration allow_game_paper_layouts ก่อน' : text })
+    }
     setBusy('')
   }
 
@@ -156,10 +182,16 @@ export default function TemplateEdit() {
             </div>
             <div className="row">
               <label className="field" style={{ flex: 1 }}>รูปแบบการแสดงผล
-                <select className="input" value={meta.layout} onChange={(e) => m('layout', e.target.value)}>
+                <select className="input" value={meta.layout} onChange={(e) => setLayout(e.target.value as Layout)}>
                   <option value="envelope">ซองจดหมาย (หน้าเดียว)</option>
                   <option value="story">เรื่องราว (หลายหน้า + โพลารอยด์)</option>
+                  <option value="game">เกม (เล่นผ่านก่อนเปิดจดหมาย)</option>
+                  <option value="paper">กระดาษตลก</option>
                 </select></label>
+              {play && <label className="field" style={{ flex: 1 }}>{meta.layout === 'game' ? 'เกม' : 'กระดาษ'}
+                <select className="input" value={play} onChange={(e) => setConfig({ ...config, ...(meta.layout === 'game' ? { game: e.target.value as GameId } : { paper: e.target.value as PaperId }) })}>
+                  {(meta.layout === 'game' ? GAME_IDS : PAPER_IDS).map((x) => <option key={x} value={x}>{PLAY[x].label}{PLAY[x].ready ? '' : ' (กำลังทำ)'}</option>)}
+                </select></label>}
               <label className="field" style={{ width: 100 }}>ลำดับ<input className="input" type="number" value={meta.sort_order} onChange={(e) => m('sort_order', Number(e.target.value))} /></label>
             </div>
             <label className="field">Slug (ลิงก์)<input className="input" value={meta.slug} onChange={(e) => m('slug', e.target.value)} placeholder="สร้างให้อัตโนมัติ" /></label>
@@ -217,6 +249,8 @@ export default function TemplateEdit() {
               </select>
             </label>
             <label className="field">{FIELD_LABELS.message}<textarea className="input" value={d.message ?? ''} onChange={(e) => setD('message', e.target.value)} /></label>
+            {play && <PlayFields id={play} value={d.play} onChange={(v) => setD('play', v)}
+              onPreset={(p) => { setConfig({ ...config, defaults: applyPreset(play, p, d, BLANK.defaults) }); setPk((k) => k + 1) }} />}
             {meta.layout === 'story' && (
               <label className="field">ข้อความแต่ละหน้า (บรรทัดละ 1 หน้า)
                 <textarea className="input" value={(d.pages ?? []).map((p) => p.text).join('\n')} onChange={(e) => setD('pages', e.target.value.split('\n').map((text) => ({ text })))} />
@@ -262,7 +296,7 @@ export default function TemplateEdit() {
           <div className="card stack">
             <h3><LIcon name="list" size={28} />5. ลูกค้าแก้ไขอะไรได้บ้าง</h3>
             <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              {ALL_FIELDS.map((f) => (
+              {fields.map((f) => (
                 <label key={f} className="check">
                   <input type="checkbox" checked={(config.editable ?? []).includes(f)} onChange={() => setConfig({ ...config, editable: toggleIn(config.editable, f) })} />
                   {FIELD_LABELS[f]}

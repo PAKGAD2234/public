@@ -5,6 +5,9 @@ import { Loading } from '../components/Layout'
 import { LIcon } from '../components/Icon'
 import PhotoBoard, { PHOTO_LAYOUTS } from '../components/PhotoBoard'
 import { EnvelopePicker } from '../components/Envelopes'
+import PlayFields from '../games/PlayFields'
+import { applyPreset } from '../games/presets'
+import { PLAY, cleanPlay, playId, playProblem } from '../games/play'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { errMsg, fetchConfigForVersion, fetchTemplate } from '../lib/data'
@@ -86,6 +89,7 @@ export default function Editor() {
   }, [paths, urls])
 
   const plan = tpl?.plan
+  const play = tpl ? playId(tpl.layout, config) : null
   const locked = project && project.status !== 'draft'
   const editable = new Set((config.editable ?? []).filter((f) => {
     if (f === 'music') return plan?.allow_music
@@ -159,8 +163,11 @@ export default function Editor() {
 
   async function save(goCheckout = false) {
     if (!tpl || uploading.size || needLogin()) return
+    const problem = play && editable.has('play') ? playProblem(play, content.play) : null
+    if (problem) { setMsg({ type: 'error', text: `ยังบันทึกไม่ได้: ${problem}` }); window.scrollTo({ top: 0 }); return }
     setBusy(true); setMsg(null)
     const clean: GiftContent = { ...content, images: (content.images ?? []).map(({ path, x, y, z }) => ({ path, x, y, z })) }
+    if (play) clean.play = cleanPlay(play, clean.play)
     if (clean.music) clean.music = { id: clean.music.id, title: clean.music.title }
     try {
       let id = project?.id
@@ -227,6 +234,14 @@ export default function Editor() {
               </div>
             )}
 
+            {play && editable.has('play') && (
+              <div className="card stack">
+                <h3><LIcon name="star" size={28} />{PLAY[play].label}</h3>
+                <PlayFields id={play} value={content.play} defaults={config.defaults?.play} images={previewContent.images} onChange={(v) => set('play', v)}
+                  onPreset={(p) => { setContent((c) => applyPreset(play, p, c, config.defaults)); setPreviewKey((k) => k + 1) }} />
+              </div>
+            )}
+
             <div className="card stack">
               <h3><LIcon name="pencil" size={28} />ข้อความ</h3>
               {(['to', 'title', 'from', 'button'] as const).filter((f) => editable.has(f)).map((f) => (
@@ -252,7 +267,7 @@ export default function Editor() {
               )}
             </div>
 
-            {editable.has('pages') && (
+            {!play && editable.has('pages') && (
               <div className="card stack">
                 <div className="row between"><h3><LIcon name="book" size={28} />หลายหน้า</h3><span className="small muted">{content.pages?.length ?? 0}/{plan?.max_pages}</span></div>
                 {(content.pages ?? []).map((p, i) => (

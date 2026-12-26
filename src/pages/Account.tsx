@@ -22,7 +22,7 @@ const thTime = (d: string) => new Date(d).toLocaleTimeString('th-TH', { hour: '2
 function Thumb({ p }: { p: Row }) {
   const t = p.template
   if (!t) return <div className="acc-thumb"><LIcon name="gift" size={40} /></div>
-  if (t.cover_url && t.layout === 'story') return <div className="acc-thumb"><img src={t.cover_url} alt="" /></div>
+  if (t.cover_url && t.layout !== 'envelope') return <div className="acc-thumb"><img src={t.cover_url} alt="" /></div>
   const cfg = t.version?.config
   const tt: Template = cfg ? { ...t, version: { ...t.version!, config: { ...cfg, defaults: { ...cfg.defaults, envelope: p.content?.envelope ?? cfg.defaults?.envelope } } } } : t
   return <div className="acc-thumb"><MiniCover t={tt} /></div>

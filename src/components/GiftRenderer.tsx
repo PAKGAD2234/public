@@ -3,6 +3,9 @@ import Effects from './Effects'
 import PhotoBoard, { usesBoard } from './PhotoBoard'
 import { LIcon, ON_DARK } from './Icon'
 import { EnvelopeArt, envStyle } from './Envelopes'
+import { Letter, useMusic } from './GiftParts'
+import GameGate from '../games/GameGate'
+import { playId } from '../games/play'
 import { pauseOffscreen } from '../lib/inView'
 import { fromLabel, type GiftContent, type Layout, type TemplateConfig } from '../lib/types'
 
@@ -13,9 +16,11 @@ interface Props {
   /** compact = inside cards / editor frame; full = recipient screen */
   variant?: 'compact' | 'full'
   autoOpen?: boolean
-  /** for still mock-ups: envelope 0 closed / 2 letter; story -1 cover, 0..n pages, n = final letter */
+  /** for still mock-ups: envelope 0 closed / 2 letter; story -1 cover, 0..n pages, n = final letter; game / paper 0 start, 1 playing, 2 letter */
   startAt?: number
 }
+
+const PLAY_BG = '#1d6b57'
 
 /**
  * The one central renderer. Every template is just data (layout + config + content)
@@ -25,11 +30,12 @@ export default function GiftRenderer({ layout, config, content, variant = 'full'
   const merged: GiftContent = { ...(config.defaults ?? {}), ...stripEmpty(content) }
   // envelope designs bring their own page background and accent (the plain pink one follows the template theme)
   const env = layout === 'envelope' && merged.envelope && merged.envelope !== 'classic' ? envStyle(merged.envelope) : null
+  const play = playId(layout, config)
   const color = merged.color || env?.accent || '#ff4d8d'
   const font = merged.font || config.fonts?.[0] || 'Mali'
   const style = {
     '--gift-color': color,
-    '--gift-bg': env?.bg || config.theme?.bg || 'linear-gradient(160deg,#ffe3ef,#f3dcff 55%,#dbe8ff)',
+    '--gift-bg': env?.bg || config.theme?.bg || (play ? PLAY_BG : 'linear-gradient(160deg,#ffe3ef,#f3dcff 55%,#dbe8ff)'),
     '--gift-env': config.theme?.envelope || '#ffd0e2',
     '--gift-seal': config.theme?.seal || color,
     fontFamily: `'${font}', 'Mali', sans-serif`,
@@ -37,7 +43,9 @@ export default function GiftRenderer({ layout, config, content, variant = 'full'
 
   return (
     <div className={`gift gift-${variant}`} style={style} ref={pauseOffscreen}>
-      {layout === 'story'
+      {play
+        ? <GameGate key={play} id={play} c={merged} config={config} autoOpen={autoOpen} startAt={startAt} />
+        : layout === 'story'
         ? <StoryLayout c={merged} autoOpen={autoOpen} startAt={startAt} />
         : <EnvelopeLayout c={merged} autoOpen={autoOpen} startAt={startAt} />}
     </div>
@@ -54,24 +62,9 @@ function stripEmpty(c: GiftContent): GiftContent {
   return out as GiftContent
 }
 
-function useMusic(c: GiftContent) {
-  const ref = useRef<HTMLAudioElement | null>(null)
-  const [muted, setMuted] = useState(false)
-  const play = () => { ref.current?.play().catch(() => {}) }
-  useEffect(() => { if (ref.current) ref.current.muted = muted }, [muted])
-  const el = c.music?.file_url
-    ? <>
-        <audio ref={ref} src={c.music.file_url} loop preload="auto" />
-        <button className="gift-mute" onClick={() => setMuted((m) => !m)} aria-label="เปิด/ปิดเสียง" style={{ opacity: muted ? .55 : 1 }}><LIcon name="music" size={26} trigger={muted ? 'hover' : 'loop'} /></button>
-      </>
-    : null
-  return { el, play }
-}
-
 function EnvelopeLayout({ c, autoOpen, startAt }: { c: GiftContent; autoOpen: boolean; startAt?: number }) {
   const [stage, setStage] = useState<0 | 1 | 2>(startAt === 2 || autoOpen ? 2 : 0)
   const music = useMusic(c)
-  const images = (c.images ?? []).filter((i) => i.url)
   const open = () => {
     music.play()
     setStage(1)
@@ -89,23 +82,7 @@ function EnvelopeLayout({ c, autoOpen, startAt }: { c: GiftContent; autoOpen: bo
         </div>
       )}
       {stage === 2 && (
-        <div className={`letter pop-in paper paper-${envStyle(c.envelope).paper}`}>
-          <h2 className="letter-title">{c.title}</h2>
-          <div className="letter-msg">
-            {(c.message ?? '').split('\n').map((line, i) => (
-              <p key={i} style={{ animationDelay: `${0.25 + i * 0.35}s` }}>{line || '\u00a0'}</p>
-            ))}
-          </div>
-          {usesBoard(c) && images.length > 0 && <PhotoBoard images={images} layout={c.photo_layout} />}
-          {!usesBoard(c) && images.length > 0 && (
-            <div className="letter-photos">
-              {images.map((img, i) => (
-                <img key={i} src={img.url!} alt="" style={{ ['--r' as string]: `${(i % 2 ? 1 : -1) * (3 + i)}deg` }} />
-              ))}
-            </div>
-          )}
-          {c.from && <p className="letter-from">{fromLabel(c) && <span className="from-label">{fromLabel(c)}</span>}{c.from}</p>}
-        </div>
+        <Letter c={c} />
       )}
       {music.el}
     </div>
