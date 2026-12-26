@@ -27,7 +27,9 @@ export interface Category {
   is_active: boolean
 }
 
-export interface GiftImage { path?: string; url?: string | null }
+export type PhotoLayout = 'classic' | 'row' | 'column' | 'grid' | 'circle' | 'pile'
+/** x / y: centre of the photo in % of the photo area, only set once the customer drags it; z: drag order */
+export interface GiftImage { path?: string; url?: string | null; x?: number; y?: number; z?: number }
 export interface GiftPage { text: string; image?: number | null }
 
 export interface GiftContent {
@@ -44,6 +46,8 @@ export interface GiftContent {
   /** envelope design id (components/Envelopes.tsx) */
   envelope?: string
   images?: GiftImage[]
+  /** how the photos sit in the letter (components/PhotoBoard.tsx); missing = classic */
+  photo_layout?: PhotoLayout
   pages?: GiftPage[]
   music?: { id: string; title?: string; artist?: string; file_url?: string } | null
   secret_code?: string

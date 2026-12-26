@@ -3,12 +3,16 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import GiftRenderer from '../components/GiftRenderer'
 import { Loading } from '../components/Layout'
 import { LIcon } from '../components/Icon'
+import PhotoBoard, { PHOTO_LAYOUTS } from '../components/PhotoBoard'
 import { EnvelopePicker } from '../components/Envelopes'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 import { errMsg, fetchConfigForVersion, fetchTemplate } from '../lib/data'
-import { baht, signPaths, uploadProjectImage } from '../lib/media'
+import { baht, deleteUnusedImages, newImagePath, signPaths, uploadProjectImage } from '../lib/media'
 import { EFFECT_LABELS, FIELD_LABELS, FROM_LABELS, NO_FROM_LABEL, type EffectName, type GiftContent, type Music, type Project, type Template, type TemplateConfig } from '../lib/types'
+
+/** photos picked in this tab, so they never have to be downloaded again (also after saving) */
+const localPhotos = new Map<string, string>()
 
 const DRAFT_KEY = (slug: string) => `thuengthoe:draft:${slug}`
 
@@ -21,10 +25,14 @@ export default function Editor() {
   const [config, setConfig] = useState<TemplateConfig>({})
   const [project, setProject] = useState<Project | null>(null)
   const [content, setContent] = useState<GiftContent>({})
-  const [urls, setUrls] = useState<Record<string, string>>({})
+  const [urls, setUrls] = useState<Record<string, string>>(() => Object.fromEntries(localPhotos))
   const [music, setMusic] = useState<Music[]>([])
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  // photos show at once from the device; these are the ones still on their way to the server
+  const [uploading, setUploading] = useState<Set<string>>(new Set())
+  const removed = useRef<Set<string>>(new Set())
+  const asked = useRef<Set<string>>(new Set())
   const [msg, setMsg] = useState<{ type: 'error' | 'success'; text: string } | null>(null)
   const [previewKey, setPreviewKey] = useState(0)
   const fileRef = useRef<HTMLInputElement>(null)
@@ -66,13 +74,14 @@ export default function Editor() {
 
   // keep an unsaved copy so nothing is lost when the customer has to log in
   useEffect(() => {
-    if (!projectId && slug && !loading) sessionStorage.setItem(DRAFT_KEY(slug), JSON.stringify(content))
-  }, [content, slug, projectId, loading])
+    if (!projectId && slug && !loading) sessionStorage.setItem(DRAFT_KEY(slug), JSON.stringify({ ...content, images: (content.images ?? []).filter((i) => !i.path || !uploading.has(i.path)) }))
+  }, [content, uploading, slug, projectId, loading])
 
   // sign private image paths for the live preview
   const paths = useMemo(() => (content.images ?? []).map((i) => i.path).filter(Boolean) as string[], [content.images])
   useEffect(() => {
-    const missing = paths.filter((p) => !urls[p])
+    const missing = paths.filter((p) => !urls[p] && !asked.current.has(p))
+    missing.forEach((p) => asked.current.add(p))
     if (missing.length) signPaths(missing).then((m) => setUrls((u) => ({ ...u, ...m })))
   }, [paths, urls])
 
@@ -102,14 +111,42 @@ export default function Editor() {
     if (!files?.length || needLogin()) return
     const room = (plan?.max_images ?? 0) - (content.images?.length ?? 0)
     if (room <= 0) { setMsg({ type: 'error', text: `แพ็กเกจนี้ใส่รูปได้สูงสุด ${plan?.max_images} รูป` }); return }
-    setBusy(true); setMsg(null)
-    try {
-      const added: { path: string }[] = []
-      for (const f of Array.from(files).slice(0, room)) added.push({ path: await uploadProjectImage(user!.id, f) })
-      setContent((c) => ({ ...c, images: [...(c.images ?? []), ...added] }))
-    } catch (e) { setMsg({ type: 'error', text: errMsg(e) }) }
-    setBusy(false)
+    setMsg(null)
+    const picked = await Promise.all(Array.from(files).slice(0, room).map(async (file) => ({ file, path: await newImagePath(user!.id) })))
     if (fileRef.current) fileRef.current.value = ''
+    const show = (path: string, blob: Blob) => {
+      const url = URL.createObjectURL(blob)
+      const old = localPhotos.get(path)
+      if (old) setTimeout(() => URL.revokeObjectURL(old), 5000) // after the smaller copy has replaced it
+      localPhotos.set(path, url)
+      setUrls((u) => ({ ...u, [path]: url }))
+    }
+    picked.forEach(({ file, path }) => show(path, file))
+    setUploading((u) => new Set([...u, ...picked.map((x) => x.path)]))
+    setContent((c) => ({ ...c, images: [...(c.images ?? []), ...picked.map(({ path }) => ({ path }))] }))
+
+    let failed = 0
+    let reason = ''
+    await Promise.all(picked.map(async ({ file, path }) => {
+      try {
+        await uploadProjectImage(path, file, (small) => show(path, small))
+        if (removed.current.has(path)) deleteUnusedImages(user!.id, [path]).catch(() => {})
+      } catch (e) {
+        failed++; reason = errMsg(e)
+        setContent((c) => ({ ...c, images: (c.images ?? []).filter((x) => x.path !== path) }))
+      }
+      setUploading((u) => { const n = new Set(u); n.delete(path); return n })
+    }))
+    if (failed) setMsg({ type: 'error', text: `อัปโหลดไม่สำเร็จ ${failed} รูป ลองเลือกใหม่อีกครั้งนะ (${reason})` })
+  }
+
+  function removeImage(i: number) {
+    const path = content.images?.[i]?.path
+    set('images', (content.images ?? []).filter((_, k) => k !== i))
+    if (!path) return
+    removed.current.add(path)
+    // a photo the saved draft still uses is kept for now and cleaned up after the next save
+    if (user && !uploading.has(path)) deleteUnusedImages(user.id, [path]).catch(() => {})
   }
 
   function moveImage(i: number, d: -1 | 1) {
@@ -121,9 +158,9 @@ export default function Editor() {
   }
 
   async function save(goCheckout = false) {
-    if (!tpl || needLogin()) return
+    if (!tpl || uploading.size || needLogin()) return
     setBusy(true); setMsg(null)
-    const clean: GiftContent = { ...content, images: (content.images ?? []).map((i) => ({ path: i.path })) }
+    const clean: GiftContent = { ...content, images: (content.images ?? []).map(({ path, x, y, z }) => ({ path, x, y, z })) }
     if (clean.music) clean.music = { id: clean.music.id, title: clean.music.title }
     try {
       let id = project?.id
@@ -137,6 +174,7 @@ export default function Editor() {
         const { error } = await supabase.from('projects').update({ title: content.title, content: clean }).eq('id', id)
         if (error) throw error
       }
+      if (removed.current.size) { deleteUnusedImages(user!.id, [...removed.current]).catch(() => {}); removed.current.clear() }
       if (goCheckout) nav(`/checkout/${id}`)
       else {
         setMsg({ type: 'success', text: 'บันทึกฉบับร่างแล้ว ♡' })
@@ -166,8 +204,8 @@ export default function Editor() {
             <button type="button" className="btn btn-soft m-only" onClick={() => document.getElementById('preview')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
               <LIcon name="eye" size={22} target="button" />ดูตัวอย่าง
             </button>
-            <button className="btn btn-ghost" disabled={busy} onClick={() => save(false)}>บันทึกฉบับร่าง</button>
-            <button className="btn" disabled={busy} onClick={() => save(true)}>ถัดไป (ชำระเงิน) →</button>
+            <button className="btn btn-ghost" disabled={busy || uploading.size > 0} onClick={() => save(false)}>บันทึกฉบับร่าง</button>
+            <button className="btn" disabled={busy || uploading.size > 0} onClick={() => save(true)}>{uploading.size ? `กำลังอัปรูป… เหลือ ${uploading.size}` : 'ถัดไป (ชำระเงิน) →'}</button>
           </div>
         )}
       </div>
@@ -237,7 +275,8 @@ export default function Editor() {
                   {(content.images ?? []).map((img, i) => (
                     <div className="thumb" key={img.path ?? i}>
                       {img.path && urls[img.path] && <img src={urls[img.path]} alt="" />}
-                      <button type="button" className="x" onClick={() => set('images', (content.images ?? []).filter((_, k) => k !== i))}>✕</button>
+                      <button type="button" className="x" aria-label="ลบรูป" onClick={() => removeImage(i)}>✕</button>
+                      {img.path && uploading.has(img.path) && <span className="up" role="status" aria-label="กำลังอัปโหลด" />}
                       <div className="mv">
                         <button type="button" onClick={() => moveImage(i, -1)}>‹</button>
                         <button type="button" onClick={() => moveImage(i, 1)}>›</button>
@@ -249,6 +288,20 @@ export default function Editor() {
                   )}
                 </div>
                 <p className="small muted" style={{ margin: 0 }}>รูปแรกจะเป็นภาพหน้าปก · ระบบย่อรูปให้อัตโนมัติ</p>
+                {(content.images?.length ?? 0) >= (tpl.layout === 'story' ? 2 : 1) && (
+                  <div className="stack" style={{ gap: 8 }}>
+                    <b>จัดเรียงรูปในจดหมาย</b>
+                    <div className="chips">
+                      {PHOTO_LAYOUTS.map((l) => (
+                        <button type="button" key={l.id} className={`chip sm${(content.photo_layout ?? 'classic') === l.id ? ' on' : ''}`} aria-pressed={(content.photo_layout ?? 'classic') === l.id}
+                          onClick={() => setContent((c) => ({ ...c, photo_layout: l.id, images: (c.images ?? []).map(({ path, url }) => ({ path, url })) }))}>{l.label}</button>
+                      ))}
+                    </div>
+                    <PhotoBoard images={previewContent.images ?? []} layout={content.photo_layout} disabled={!!locked || busy}
+                      onMove={(i, pos) => setContent((c) => ({ ...c, images: (c.images ?? []).map((x, k, all) => (k === i ? { ...x, ...pos, z: Math.max(0, ...all.map((a) => a.z ?? 0)) + 1 } : x)) }))} />
+                    <p className="small muted" style={{ margin: 0 }}>ลากรูปไปวางตรงไหนก็ได้ · กดแบบเดิมซ้ำเพื่อจัดใหม่</p>
+                  </div>
+                )}
               </div>
             )}
 

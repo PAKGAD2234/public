@@ -1001,3 +1001,17 @@ details.faq p { color: var(--muted); margin: 10px 0 0; }
   .tcard-body .row > .small { display: none; } /* the section heading already names the plan */
   .tcard-body .row .btn { flex: 1; font-size: .85rem; }
 }
+
+/* ───────── Photos in the letter (components/PhotoBoard.tsx) ───────── */
+.photo-board { position: relative; isolation: isolate; width: 100%; margin: 14px 0 6px; }
+.pb-photo { position: absolute; aspect-ratio: 1 / 1.12; padding: 1.4% 1.4% 0; background: #fff; border-radius: 4px; box-shadow: 0 6px 14px rgba(0, 0, 0, .16); transform: translate(-50%, -50%) rotate(var(--r, 0deg)); }
+.pb-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 2px; background: var(--pink-100); pointer-events: none; }
+.photo-board.editing { margin: 0; background: #fffafb; outline: 1.5px dashed #f3c4da; border-radius: 14px; overflow: hidden; }
+.editing .pb-photo { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: box-shadow .15s; }
+.editing .pb-photo.drag { cursor: grabbing; box-shadow: 0 16px 30px rgba(0, 0, 0, .28); }
+.editing .pb-photo:focus-visible { outline: 3px solid var(--pink-600); }
+.thumb .up { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(255, 255, 255, .35); pointer-events: none; }
+.thumb .up::after { content: ''; width: 26px; height: 26px; border-radius: 50%; border: 3px solid #fff; border-top-color: var(--pink-600); animation: up-spin .8s linear infinite; }
+@keyframes up-spin { to { transform: rotate(1turn); } }
+/* long letters scroll inside the phone frame instead of being cut off */
+.gift-compact .gift-stage:has(.letter) { overflow-y: auto; place-items: safe center; scrollbar-width: none; }

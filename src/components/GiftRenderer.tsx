@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import Effects from './Effects'
+import PhotoBoard, { usesBoard } from './PhotoBoard'
 import { LIcon, ON_DARK } from './Icon'
 import { EnvelopeArt, envStyle } from './Envelopes'
 import { pauseOffscreen } from '../lib/inView'
@@ -95,7 +96,8 @@ function EnvelopeLayout({ c, autoOpen, startAt }: { c: GiftContent; autoOpen: bo
               <p key={i} style={{ animationDelay: `${0.25 + i * 0.35}s` }}>{line || '\u00a0'}</p>
             ))}
           </div>
-          {images.length > 0 && (
+          {usesBoard(c) && images.length > 0 && <PhotoBoard images={images} layout={c.photo_layout} />}
+          {!usesBoard(c) && images.length > 0 && (
             <div className="letter-photos">
               {images.map((img, i) => (
                 <img key={i} src={img.url!} alt="" style={{ ['--r' as string]: `${(i % 2 ? 1 : -1) * (3 + i)}deg` }} />
@@ -185,7 +187,8 @@ function StoryLayout({ c, autoOpen, startAt }: { c: GiftContent; autoOpen: boole
           <div className="letter-msg">
             {(c.message ?? '').split('\n').map((line, k) => <p key={k} style={{ animationDelay: `${0.2 + k * 0.3}s` }}>{line || '\u00a0'}</p>)}
           </div>
-          {images.length > 1 && (
+          {usesBoard(c) && images.length > 1 && <PhotoBoard images={images} layout={c.photo_layout} />}
+          {!usesBoard(c) && images.length > 1 && (
             <div className="letter-photos">
               {images.slice(0, 6).map((img, k) => <img key={k} src={img.url!} alt="" style={{ ['--r' as string]: `${(k % 2 ? 1 : -1) * (2 + k)}deg` }} />)}
             </div>

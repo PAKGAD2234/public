@@ -6,7 +6,7 @@ import { LIcon } from '../components/Icon'
 import { MiniCover } from '../components/TemplateCard'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
-import { baht } from '../lib/media'
+import { baht, deleteUnusedImages, sweepOldImages } from '../lib/media'
 import { ORDER_STATUS, PROJECT_STATUS, type GiftLink, type Order, type Project, type Template } from '../lib/types'
 
 type Row = Project & { template: Template | null }
@@ -80,6 +80,7 @@ export default function Account() {
       })
     supabase.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false }).then(({ data }) => setOrders((data ?? []) as Order[]))
     supabase.from('profiles').select('display_name').eq('id', user.id).maybeSingle().then(({ data }) => { setName(data?.display_name ?? ''); setSavedName(data?.display_name ?? '') })
+    sweepOldImages(user.id).catch(() => {})
   }, [user])
 
   const counts = useMemo(() => {
@@ -93,8 +94,11 @@ export default function Account() {
 
   async function remove(id: string) {
     if (!confirm('ลบฉบับร่างนี้ใช่ไหม? ลบแล้วกู้คืนไม่ได้')) return
-    await supabase.from('projects').delete().eq('id', id)
+    const files = (projects?.find((p) => p.id === id)?.content.images ?? []).flatMap((i) => i.path ?? [])
+    const { data, error } = await supabase.from('projects').delete().eq('id', id).select('id')
+    if (error || !data?.length) { alert('ลบไม่สำเร็จ ลองใหม่อีกครั้งนะ'); return }
     setProjects((p) => (p ?? []).filter((x) => x.id !== id))
+    if (user) deleteUnusedImages(user.id, files).catch(() => {})
   }
 
   async function saveName() {

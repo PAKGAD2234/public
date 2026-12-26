@@ -127,7 +127,7 @@ export default function Checkout() {
     if (!file || !order || !user) return
     setBusy(true); setErr('')
     try {
-      const blob = await compressImage(file, 1800, 0.9, 'image/jpeg')
+      const blob = await compressImage(file, 1600, 0.8, 'image/jpeg')
       const path = `${user.id}/${order.id}-${Date.now()}.jpg`
       const up = await supabase.storage.from('payment-slips').upload(path, blob, { contentType: 'image/jpeg' })
       if (up.error) throw up.error
